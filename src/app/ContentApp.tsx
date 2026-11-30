@@ -12,21 +12,23 @@ import { usePanelStore } from '../stores/panel'
 import { FeatureBoundary } from '../components/FeatureBoundary'
 
 export function ContentApp() {
-    const { page, collapsed, setPage, toggleCollapsed } = usePanelStore()
+    const { page, collapsed, dock, setPage, toggleCollapsed } = usePanelStore()
     const [about, setAbout] = useState(false)
     useEffect(() => {
-        const previous = document.body.style.paddingRight
-        document.body.style.paddingRight = collapsed ? '0px' : '400px'
+        const property = dock === 'left' ? 'paddingLeft' : 'paddingRight'
+        const previous = document.body.style[property]
+        if (!collapsed) document.body.style[property] = '400px'
         return () => {
-            document.body.style.paddingRight = previous
+            document.body.style[property] = previous
         }
-    }, [collapsed])
+    }, [collapsed, dock])
     return (
         <>
             <aside
                 aria-label="Better Trading"
-                className={`bt-panel ${collapsed ? 'collapsed' : ''} ${!collapsed && !about && page === 'bookmarks' ? 'bt-panel-bookmarks' : ''}`}>
+                className={`bt-panel bt-dock-${dock} ${collapsed ? 'collapsed' : ''} ${!collapsed && !about && page === 'bookmarks' ? 'bt-panel-bookmarks' : ''}`}>
                 <PanelHeader
+                    dock={dock}
                     collapsed={collapsed}
                     about={about}
                     onToggleCollapsed={toggleCollapsed}

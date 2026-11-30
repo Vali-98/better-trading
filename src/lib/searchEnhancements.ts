@@ -8,6 +8,7 @@ import { useSettingsStore } from '../stores/settings'
 import searchEnhancementsCss from '../styles/searchEnhancements.css?inline'
 
 export function startSearchEnhancements() {
+    let stopped = false
     const style = document.createElement('style')
     style.textContent = searchEnhancementsCss
     document.head.append(style)
@@ -17,7 +18,10 @@ export function startSearchEnhancements() {
     const rememberInputs = searchInputs.refresh
     rememberInputs()
     const onFocus = (event: Event) => {
-        if (event.target instanceof HTMLInputElement) rememberInput(event.target)
+        if (event.target instanceof HTMLInputElement) {
+            rememberInput(event.target)
+            if (searchInputs.kind(event.target) === 'item') selectedItem(event.target, true)
+        }
     }
     document.addEventListener('focus', onFocus, true)
     const stopFocusShortcuts = startSearchFocusShortcuts((statSearch) =>
@@ -61,7 +65,57 @@ export function startSearchEnhancements() {
         warning.hidden = !text
         if (text) placeSearchWarning(input, warning)
     }
+    const forwarded = new WeakSet<Event>()
+    const startsNewText = new WeakMap<HTMLInputElement, boolean>()
+    const onBeforeInput = (event: InputEvent) => {
+        const input = event.target
+        if (!(input instanceof HTMLInputElement)) return
+        rememberInput(input)
+        if (searchInputs.kind(input) !== 'item') return
+        if (event.isComposing && startsNewText.has(input)) return
+        startsNewText.set(
+            input,
+            !input.value ||
+                (input.selectionStart === 0 && input.selectionEnd === input.value.length)
+        )
+    }
+    const notifyInput = (input: HTMLInputElement) => {
+        const event = new Event('input', { bubbles: true })
+        forwarded.add(event)
+        input.dispatchEvent(event)
+    }
+    const selections = new WeakMap<HTMLInputElement, string>()
+    const selectedItem = (input: HTMLInputElement, rememberOnly = false) => {
+        const label = input
+            .closest('.multiselect')
+            ?.querySelector('.multiselect__single')
+            ?.textContent?.trim()
+        if (label) selections.set(input, label)
+        const selected = selections.get(input)
+        if (rememberOnly) return selected
+        if (selected && (input.value.trim() === selected || input.value.startsWith(selected + ' ')))
+            return selected
+        selections.delete(input)
+        return undefined
+    }
+    const notifyShortcut = (input: HTMLInputElement) => {
+        const selected = selectedItem(input)
+        if (selected && input.value.trim() === selected) input.value = selected
+        notifyInput(input)
+        if (!selected || input.value !== selected) return
+        queueMicrotask(() => {
+            if (stopped || !input.isConnected || input.value !== selected) return
+            const option = Array.from(
+                input
+                    .closest('.multiselect')
+                    ?.querySelectorAll<HTMLElement>('.multiselect__option') ?? []
+            ).find((option) => option.textContent?.trim() === selected)
+            if (option && !option.classList.contains('multiselect__option--selected'))
+                option.click()
+        })
+    }
     const onInput = (event: Event) => {
+        if (forwarded.has(event)) return
         const input = event.target
         if (!(input instanceof HTMLInputElement)) return
         rememberInput(input)
@@ -73,13 +127,18 @@ export function startSearchEnhancements() {
                   ? 'default-stat-filter-tilde'
                   : undefined
         if (event instanceof InputEvent && event.isComposing) return
+        const freshText = startsNewText.get(input)
+        startsNewText.delete(input)
+        // Remember a locked item before consuming a token or the site hides it
+        // while the user types the next shortcut character.
+        if (kind === 'item') selectedItem(input)
         if (
             setting === 'default-search-filter-tilde' &&
             !useSettingsStore.getState().disabled.includes('search-filter-shortcuts') &&
             consumeSearchShortcuts(input, (messages) => showWarnings(input, messages))
         ) {
             event.stopImmediatePropagation()
-            input.dispatchEvent(new Event('input', { bubbles: true }))
+            notifyShortcut(input)
             return
         }
         if (
@@ -87,6 +146,14 @@ export function startSearchEnhancements() {
             !input.value ||
             input.value.startsWith(' ') ||
             input.value.startsWith('~') ||
+            (kind === 'item' &&
+                (freshText === false ||
+                    (!(event instanceof InputEvent) && !(event instanceof CompositionEvent)) ||
+                    (event instanceof InputEvent &&
+                        event.inputType === 'insertText' &&
+                        !!event.data &&
+                        (input.value.length > event.data.length || !event.data.trim())))) ||
+            (kind === 'item' && !!selectedItem(input)) ||
             useSettingsStore.getState().disabled.includes(setting)
         )
             return
@@ -98,7 +165,7 @@ export function startSearchEnhancements() {
         if (start !== null && end !== null)
             input.setSelectionRange(start + 1, end + 1, direction ?? undefined)
         event.stopImmediatePropagation()
-        input.dispatchEvent(new Event('input', { bubbles: true }))
+        notifyInput(input)
     }
     let suppressEnter = false
     const suppressEnterEvent = (event: KeyboardEvent) => {
@@ -140,17 +207,19 @@ export function startSearchEnhancements() {
             return
         suppressEnter = true
         suppressEnterEvent(event)
-        input.dispatchEvent(new Event('input', { bubbles: true }))
+        notifyShortcut(input)
     }
     window.addEventListener('keydown', onKeyDown, true)
     window.addEventListener('keypress', suppressEnterEvent, true)
     window.addEventListener('keyup', onKeyUp, true)
     window.addEventListener('blur', onBlur)
     document.addEventListener('input', onInput, true)
+    document.addEventListener('beforeinput', onBeforeInput, true)
     document.addEventListener('compositionend', onInput, true)
     const unsubscribe = useSettingsStore.subscribe(schedule)
     process()
     return () => {
+        stopped = true
         clearTimeout(scheduled)
         stopPageUpdates()
         stopFocusShortcuts()
@@ -160,6 +229,7 @@ export function startSearchEnhancements() {
         window.removeEventListener('blur', onBlur)
         document.removeEventListener('focus', onFocus, true)
         document.removeEventListener('input', onInput, true)
+        document.removeEventListener('beforeinput', onBeforeInput, true)
         document.removeEventListener('compositionend', onInput, true)
         warning.remove()
         unsubscribe()

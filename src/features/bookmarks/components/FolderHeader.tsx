@@ -1,3 +1,4 @@
+import { ActionsMenu } from '../../../components/ActionsMenu'
 import type { ReactNode } from 'react'
 import { DragHandle } from '../../../components/Sortable'
 import { Icon } from '../../../components/Icon'
@@ -40,22 +41,17 @@ export function FolderHeader({
                     </span>
                 )}
             </button>
-            <details className="bt-menu">
-                <summary aria-label="Folder actions">
-                    <Icon name="options" />
-                </summary>
-                <div>
-                    {!folder.archivedAt && <button onClick={onEdit}>Edit folder</button>}
-                    {liveAction}
-                    <button onClick={onArchive}>
-                        {folder.archivedAt ? 'Restore folder' : 'Archive folder'}
-                    </button>
-                    {folder.archivedAt && <button onClick={onDelete}>Delete folder</button>}
-                    <button disabled={!canExport} onClick={onExport}>
-                        Export folder
-                    </button>
-                </div>
-            </details>
+            <ActionsMenu label="Folder actions">
+                {!folder.archivedAt && <button onClick={onEdit}>Edit folder</button>}
+                {liveAction}
+                <button onClick={onArchive}>
+                    {folder.archivedAt ? 'Restore folder' : 'Archive folder'}
+                </button>
+                {folder.archivedAt && <button onClick={onDelete}>Delete folder</button>}
+                <button disabled={!canExport} onClick={onExport}>
+                    Export folder
+                </button>
+            </ActionsMenu>
             <DragHandle label="Drag folder to reorder">
                 <Icon name="sort" />
             </DragHandle>

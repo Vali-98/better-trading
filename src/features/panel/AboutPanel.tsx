@@ -7,6 +7,7 @@ import { ReleaseHistory } from '../Changelog'
 import { currentRelease } from '../../lib/releases'
 import { enhancerIds, useSettingsStore } from '../../stores/settings'
 import { searchEnhancementIds } from '../../stores/settings'
+import { usePanelStore } from '../../stores/panel'
 
 const enhancerLabels = {
     'equivalent-pricings': 'Equivalent pricings (powered by poe.ninja)',
@@ -32,6 +33,7 @@ const searchEnhancementLabels = {
 export function AboutPanel() {
     const [showShortcuts, setShowShortcuts] = useState(false)
     const { disabled, toggle } = useSettingsStore()
+    const { dock, setDock } = usePanelStore()
     return (
         <section className="bt-about">
             <ReleaseHistory />
@@ -39,6 +41,15 @@ export function AboutPanel() {
                 <p>A better trading experience for Path of Exile and Path of Exile 2.</p>
             </InfoBox>
             <InfoBox title="Settings">
+                <label className="bt-setting-checkbox">
+                    Sidebar position{' '}
+                    <select
+                        value={dock}
+                        onChange={(event) => setDock(event.target.value as 'left' | 'right')}>
+                        <option value="right">Right</option>
+                        <option value="left">Left</option>
+                    </select>
+                </label>
                 {enhancerIds.map((id) => (
                     <label className="bt-setting-checkbox" key={id}>
                         <input

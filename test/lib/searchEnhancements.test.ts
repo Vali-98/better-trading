@@ -299,3 +299,73 @@ it('consumes a trailing clear command on Enter', () => {
     expect(cleared).toBe(true)
     expect(input.value).toBe('')
 })
+
+it('preserves an exact autocomplete item when appending a shortcut with tilde enabled', async () => {
+    document.body.innerHTML =
+        '<div class="multiselect"><span class="multiselect__single">Mageblood Heavy Belt</span><input class="multiselect__input" placeholder="Search Items..."><span class="multiselect__option">Mageblood Heavy Belt</span></div><div class="filter filter-property"><div class="filter-title">Corrupted</div><div class="multiselect"><span class="multiselect__option">Yes</span><span class="multiselect__option">No</span></div></div>'
+    const input = document.querySelector<HTMLInputElement>('input')!
+    const exact = document.querySelector<HTMLElement>('.multiselect__option')!
+    input.addEventListener('focus', () => document.querySelector('.multiselect__single')?.remove())
+    let relocked = false
+    exact.addEventListener('click', () => {
+        relocked = true
+    })
+    const no = Array.from(
+        document.querySelectorAll<HTMLElement>('.filter .multiselect__option')
+    ).find((option) => option.textContent === 'No')!
+    let corrupted = ''
+    no.addEventListener('click', () => {
+        corrupted = 'No'
+    })
+    let received = ''
+    input.addEventListener('input', () => {
+        received = input.value
+        document.querySelector('.multiselect__single')?.remove()
+    })
+    input.focus()
+    for (const suffix of ['c', 'c:', 'c:n', 'c:n ']) {
+        input.value = 'Mageblood Heavy Belt ' + suffix
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }))
+        expect(input.value.startsWith('~')).toBe(false)
+    }
+    await Promise.resolve()
+    expect(input.value).toBe('Mageblood Heavy Belt')
+    expect(received).toBe('Mageblood Heavy Belt')
+    expect(corrupted).toBe('No')
+    expect(relocked).toBe(true)
+})
+
+it('does not add a tilde when spacing or editing an existing selected name with no single-label node', () => {
+    document.body.innerHTML = '<input class="multiselect__input" placeholder="Search Items...">'
+    const input = document.querySelector('input')!
+    input.value = 'Mageblood Heavy Belt'
+    input.focus()
+    for (const data of [' ', 'c']) {
+        input.setSelectionRange(input.value.length, input.value.length)
+        input.dispatchEvent(
+            new InputEvent('beforeinput', { bubbles: true, data, inputType: 'insertText' })
+        )
+        input.value += data
+        input.dispatchEvent(
+            new InputEvent('input', { bubbles: true, data, inputType: 'insertText' })
+        )
+        expect(input.value.startsWith('~')).toBe(false)
+    }
+    expect(input.value).toBe('Mageblood Heavy Belt c')
+})
+it('adds the default tilde when starting a new query or replacing the entire input', () => {
+    document.body.innerHTML = '<input class="multiselect__input" placeholder="Search Items...">'
+    const input = document.querySelector('input')!
+    for (const previous of ['', 'Mageblood Heavy Belt']) {
+        input.value = previous
+        input.setSelectionRange(0, previous.length)
+        input.dispatchEvent(
+            new InputEvent('beforeinput', { bubbles: true, data: 'b', inputType: 'insertText' })
+        )
+        input.value = 'b'
+        input.dispatchEvent(
+            new InputEvent('input', { bubbles: true, data: 'b', inputType: 'insertText' })
+        )
+        expect(input.value).toBe('~b')
+    }
+})

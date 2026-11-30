@@ -3,7 +3,7 @@ import { subscribePageUpdates } from './page/updates'
 import type { QueryClient } from '@tanstack/react-query'
 import { currentLocation } from '../integrations/poe-trade/location'
 import { getFolders, getTrades } from './bookmarks/storage'
-import { recordCurrentSearch } from './history'
+import { startSubmittedSearchRecording } from './submittedSearches'
 import { recommendTitle } from '../integrations/poe-trade/searchPanel'
 
 export function startPageController(client: QueryClient) {
@@ -31,12 +31,6 @@ export function startPageController(client: QueryClient) {
             if (previous !== location.pathname) {
                 previous = location.pathname
                 void client.invalidateQueries({ queryKey: ['bookmarks'] })
-                try {
-                    if (await recordCurrentSearch())
-                        void client.invalidateQueries({ queryKey: ['history'] })
-                } catch {
-                    reportIntegrationIssue('history', 'Recording search failed')
-                }
             }
             const context = currentLocation()
             const matches = (
@@ -92,10 +86,12 @@ export function startPageController(client: QueryClient) {
         if (event.type === 'updated' && event.query.queryKey[0] === 'bookmarks')
             void update().catch(() => {})
     })
+    const stopRecording = startSubmittedSearchRecording(client)
     const onFocus = () => void update().catch(() => {})
     window.addEventListener('focus', onFocus)
     return () => {
         stopped = true
+        stopRecording()
         clearTimeout(titleTimer)
         unsubscribePage()
         unsubscribeCache()

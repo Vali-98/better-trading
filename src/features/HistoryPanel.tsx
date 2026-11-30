@@ -23,7 +23,16 @@ export function HistoryPanel() {
                         {history.data.map((entry) => (
                             <li key={entry.id}>
                                 <a className="bt-history-link" href={safeTradeUrl(entry)}>
-                                    {entry.title || entry.slug}
+                                    {entry.title || 'Item search'}
+                                    {!!entry.filters?.length && (
+                                        <ul
+                                            className="bt-history-filters"
+                                            aria-label="Search filters">
+                                            {entry.filters.map((filter, index) => (
+                                                <li key={`${index}:${filter}`}>{filter}</li>
+                                            ))}
+                                        </ul>
+                                    )}
                                     <small>
                                         {entry.league} ·{' '}
                                         {new Date(entry.createdAt).toLocaleString()}

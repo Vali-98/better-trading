@@ -8,6 +8,7 @@ export interface TradeStat {
 }
 const ttl = 86_400_000
 const cache = new Map<string, { expires: number; request: Promise<TradeStat[]> }>()
+const resolved = new Map<string, TradeStat[]>()
 function validEntries(value: unknown): value is TradeStat[] {
     return (
         Array.isArray(value) &&
@@ -19,6 +20,24 @@ function validEntries(value: unknown): value is TradeStat[] {
         )
     )
 }
+// Read-only reuse for history labels. Never fetch or wait for network metadata.
+export async function cachedTradeStatCatalog(version: '1' | '2'): Promise<TradeStat[]> {
+    const existing = resolved.get(version)
+    if (existing) return existing
+    try {
+        const key = `bt-trade-stat-catalog-v1--${version}`
+        const stored = (await browser.storage.local.get(key))[key]
+        return stored &&
+            typeof stored === 'object' &&
+            'value' in stored &&
+            validEntries(stored.value)
+            ? stored.value
+            : []
+    } catch {
+        return []
+    }
+}
+
 export async function tradeStatCatalog(version: '1' | '2') {
     const existing = cache.get(version)
     if (existing && existing.expires > Date.now()) return existing.request
@@ -38,8 +57,10 @@ export async function tradeStatCatalog(version: '1' | '2') {
         } catch {
             /* Storage is optional. */
         }
-        if (stored && validEntries(stored.value) && Number(stored.expiresAt) > Date.now())
+        if (stored && validEntries(stored.value) && Number(stored.expiresAt) > Date.now()) {
+            resolved.set(version, stored.value)
             return stored.value
+        }
         try {
             const origin =
                 typeof location !== 'undefined' && /(^|\.)pathofexile\.com$/.test(location.hostname)
@@ -74,11 +95,15 @@ export async function tradeStatCatalog(version: '1' | '2') {
             } catch {
                 /* Use the in-memory catalog if storage is full. */
             }
+            resolved.set(version, entries)
             return entries
         } catch (error) {
             cache.delete(version)
             reportIntegrationIssue('poe-trade', 'Stat metadata unavailable')
-            if (stored && validEntries(stored.value)) return stored.value
+            if (stored && validEntries(stored.value)) {
+                resolved.set(version, stored.value)
+                return stored.value
+            }
             throw error
         }
     })()

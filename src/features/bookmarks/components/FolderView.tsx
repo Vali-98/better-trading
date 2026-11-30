@@ -12,6 +12,7 @@ import { useFolderTrades } from '../hooks/useFolderTrades'
 import { FolderHeader } from './FolderHeader'
 import { TradeEditorDialog } from './TradeEditorDialog'
 import { TradeList } from './TradeList'
+import { recordSubmittedSearch } from '../../../lib/submittedSearches'
 
 type Props = {
     folder: Folder
@@ -66,6 +67,7 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
             <Collapsible open={expanded && !folder.archivedAt}>
                 <div className="bt-folder-body">
                     <TradeList
+                        onVisit={(url) => recordSubmittedSearch(client, url)}
                         trades={items}
                         onMove={(from, to) => {
                             const next = reordered(items, from, to)

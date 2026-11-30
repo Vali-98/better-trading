@@ -75,10 +75,27 @@
         Arial,
         Helvetica,
         sans-serif;
-    transition: right 0.2s ease;
+    transition:
+        right 0.2s ease,
+        left 0.2s ease;
 }
 .bt-panel.collapsed {
     right: -400px;
+}
+.bt-panel.bt-dock-left {
+    left: 0;
+    right: auto;
+}
+.bt-panel.bt-dock-left.collapsed {
+    left: -400px;
+}
+.bt-panel.bt-dock-left .bt-expand {
+    left: 0;
+    right: auto;
+}
+.bt-panel.bt-dock-left .bt-flashes {
+    left: 10px;
+    right: auto;
 }
 .bt-header {
     display: flex;
@@ -310,6 +327,17 @@
         10px Verdana,
         sans-serif;
     margin-top: 4px;
+}
+.bt-history-link .bt-history-filters {
+    margin: 5px 0;
+    padding-left: 16px;
+    list-style: disc;
+    color: #8b8b8b;
+    font-size: 11px;
+    line-height: 1.4;
+}
+.bt-history-link .bt-history-filters > li {
+    margin: 3px 0;
 }
 .bt-kofi-button {
     display: block;

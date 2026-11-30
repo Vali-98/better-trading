@@ -49,3 +49,27 @@ it('uses the persisted catalog across module restarts', async () => {
         vi.unstubAllGlobals()
     }
 })
+
+it('reuses stale stat names for history without issuing API requests', async () => {
+    vi.resetModules()
+    vi.mocked(browser.storage.local.get).mockImplementationOnce((async () => ({
+        'bt-trade-stat-catalog-v1--1': {
+            value: [{ id: 'explicit.life', text: '+# to maximum Life', type: 'explicit' }],
+            expiresAt: 1,
+        },
+    })) as typeof browser.storage.local.get)
+    const fetch = vi.fn()
+    vi.stubGlobal('fetch', fetch)
+    try {
+        const { cachedTradeStatCatalog } =
+            await import('../../../src/integrations/poe-trade/tradeStats')
+        expect(await cachedTradeStatCatalog('1')).toEqual([
+            { id: 'explicit.life', text: '+# to maximum Life', type: 'explicit' },
+        ])
+        vi.mocked(browser.storage.local.get).mockRejectedValueOnce(new Error('Storage failed'))
+        expect(await cachedTradeStatCatalog('2')).toEqual([])
+        expect(fetch).not.toHaveBeenCalled()
+    } finally {
+        vi.unstubAllGlobals()
+    }
+})

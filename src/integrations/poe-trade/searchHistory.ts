@@ -1,4 +1,5 @@
 import { currentLocation } from './location'
+import { isEmptySearchUrl } from './emptySearch'
 
 const stateKey = '__betterTradingSearchHistory'
 
@@ -18,7 +19,12 @@ function searchLocation(value: string | URL) {
         // Live mode and fragment changes belong to the same search.
         const query = url.searchParams.get('q')
         if (!slug && !query) return
-        return { url: `${url.origin}${path}${url.search}`, base, query }
+        return {
+            url: `${url.origin}${path}${url.search}`,
+            base,
+            query,
+            empty: isEmptySearchUrl(url),
+        }
     } catch {
         return
     }
@@ -56,7 +62,7 @@ export function installSearchHistory(enabled = true, reload = () => location.rel
             const currentId = entryId(history.state)
             // The site turns an incoming ?q= query into its canonical slug after searching.
             const canonical = current?.query && !next.query && current.base === next.base
-            const changed = current?.url !== next.url && !canonical
+            const changed = current?.url !== next.url && !canonical && !next.empty
             const id = (!changed && currentId) || crypto.randomUUID()
             const method = changed ? originalPush : originalReplace
             // Only record a navigation after the browser accepts it (e.g. same-origin checks).

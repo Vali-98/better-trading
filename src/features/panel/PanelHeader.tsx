@@ -4,12 +4,14 @@ import { Icon } from '../../components/Icon'
 const logo = browser.runtime.getURL('/assets/images/logo.png')
 
 export function PanelHeader({
+    dock,
     collapsed,
     about,
     onToggleCollapsed,
     onCloseAbout,
     onToggleAbout,
 }: {
+    dock: 'left' | 'right'
     collapsed: boolean
     about: boolean
     onToggleCollapsed: () => void
@@ -22,14 +24,14 @@ export function PanelHeader({
                 className={`bt-expand ${collapsed ? 'visible' : ''}`}
                 onClick={onToggleCollapsed}
                 aria-label="Expand Better Trading">
-                ‹ <img src={logo} alt="" />
+                {dock === 'left' ? '›' : '‹'} <img src={logo} alt="" />
             </button>
             <header className="bt-header">
                 <button
                     className="bt-header-button"
                     onClick={onToggleCollapsed}
                     aria-label="Collapse Better Trading">
-                    ›
+                    {dock === 'left' ? '‹' : '›'}
                 </button>
                 <button className="bt-brand" onClick={onCloseAbout}>
                     <img src={logo} alt="" />

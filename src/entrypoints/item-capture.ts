@@ -1,6 +1,8 @@
 import { installItemCapture } from '../integrations/poe-trade/capture'
+import { installSubmissionCapture } from '../integrations/poe-trade/submissionCapture'
 
 export default defineUnlistedScript(() => {
+    const stopSubmissions = installSubmissionCapture()
     const stop = installItemCapture()
     const onMessage = (event: MessageEvent) => {
         if (
@@ -10,6 +12,7 @@ export default defineUnlistedScript(() => {
         )
             return
         stop()
+        stopSubmissions()
         window.removeEventListener('message', onMessage)
     }
     window.addEventListener('message', onMessage)

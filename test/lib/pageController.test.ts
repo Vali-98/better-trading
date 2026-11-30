@@ -7,7 +7,7 @@ import { getFolders, getTrades } from '../../src/lib/bookmarks/storage'
 import { recordCurrentSearch } from '../../src/lib/history'
 import { startPageController } from '../../src/lib/pageController'
 afterEach(() => vi.restoreAllMocks())
-it('uses healthy bookmark titles when history and another folder fail', async () => {
+it('keeps healthy bookmark titles and does not record draft URL changes', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     vi.spyOn(document, 'hasFocus').mockReturnValue(true)
     window.history.replaceState({}, '', '/trade/search/Standard/abc')
@@ -32,6 +32,7 @@ it('uses healthy bookmark titles when history and another folder fail', async ()
     const stop = startPageController(client)
     try {
         await vi.waitFor(() => expect(document.title).toBe('Healthy search - Trade'))
+        expect(recordCurrentSearch).not.toHaveBeenCalled()
     } finally {
         stop()
         client.clear()
