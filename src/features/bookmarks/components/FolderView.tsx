@@ -1,10 +1,10 @@
 import { bookmarkUrl } from '../../../integrations/poe-trade/navigation'
 import { BookmarkLiveAction } from '../../liveSearch/BookmarkLiveAction'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Collapsible } from '../../../components/Collapsible'
 import { Dialog } from '../../../components/Dialog'
 import { serialize } from '../../../lib/bookmarks/export'
-import { currentLocation } from '../../../integrations/poe-trade/location'
+import { snapshotBookmarkLocation } from '../../../integrations/poe-trade/bookmarkSnapshot'
 import { type Folder, type Trade } from '../../../lib/bookmarks/storage'
 import { recommendTitle } from '../../../integrations/poe-trade/searchPanel'
 import { reordered } from '../bookmarkUtils'
@@ -29,14 +29,38 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
     const [deleting, setDeleting] = useState<Trade | null>(null)
     const [exported, setExported] = useState<string | null>(null)
     const [error, setError] = useState('')
+    const [capturing, setCapturing] = useState(false)
+    const captureLock = useRef(false)
     const { client, queryKey, trades, mutation, reorderMutation } = useFolderTrades(folder.id)
     const items = trades.data ?? []
     const save = (next: Trade[], onSuccess?: () => void) => mutation.mutate(next, { onSuccess })
     const update = (trade: Trade, change: Partial<Trade>) =>
-        save(items.map((item) => (item.id === trade.id ? { ...item, ...change } : item)))
+        save(
+            (client.getQueryData<Trade[]>(queryKey) ?? items).map((item) =>
+                item.id === trade.id ? { ...item, ...change } : item
+            )
+        )
+    const capture = async (apply: (location: Trade['location']) => void) => {
+        if (captureLock.current || mutation.isPending || reorderMutation.isPending) return
+        captureLock.current = true
+        setCapturing(true)
+        setError('')
+        try {
+            const location = await snapshotBookmarkLocation()
+            if (location.version !== folder.version)
+                throw new Error('Use a search for the same game as this folder.')
+            apply(location)
+        } catch (cause) {
+            setError(
+                cause instanceof Error ? cause.message : 'Unable to capture the current search.'
+            )
+        } finally {
+            captureLock.current = false
+            setCapturing(false)
+        }
+    }
     const updateLocation = (trade: Trade) => {
-        const { league: _, ...location } = currentLocation()
-        if (location.slug) update(trade, { location })
+        void capture((location) => update(trade, { location }))
     }
     const moveUp = (trade: Trade) => {
         const next = [...items]
@@ -47,9 +71,14 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
         }
     }
     const register = () => {
-        const { league: _, ...location } = currentLocation()
-        if (!location.slug) return setError('Run a trade search before registering it.')
-        setDraft({ id: crypto.randomUUID(), title: recommendTitle(), location, completedAt: null })
+        void capture((location) =>
+            setDraft({
+                id: crypto.randomUUID(),
+                title: recommendTitle(),
+                location,
+                completedAt: null,
+            })
+        )
     }
     return (
         <div className="bt-folder">
@@ -96,7 +125,7 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
                     />
                     <button
                         className="bt-button bt-register-trade"
-                        disabled={!trades.data || mutation.isPending}
+                        disabled={!trades.data || mutation.isPending || capturing}
                         onClick={register}>
                         Register Current Trade
                     </button>
