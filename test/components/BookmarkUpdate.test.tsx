@@ -8,6 +8,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 const stored = vi.hoisted(() => new Map<string, unknown>())
 vi.mock('wxt/browser', () => ({
     browser: {
+        runtime: { sendMessage: vi.fn() },
         storage: {
             local: {
                 get: async (key: string) => ({ [key]: stored.get(key) }),
@@ -26,6 +27,8 @@ vi.mock('../../src/components/Sortable', () => ({
     SortableItem: ({ children }: { children: ReactNode }) => <div>{children}</div>,
     DragHandle: () => null,
 }))
+import { browser } from 'wxt/browser'
+import { createTradeWriter } from '../../src/lib/bookmarks/tradeChanges'
 import { FolderView } from '../../src/features/bookmarks/components/FolderView'
 import { getTrades, saveTrades } from '../../src/lib/bookmarks/storage'
 import { readEncodedSearchQuery } from '../../src/integrations/poe-trade/encodedQuery'
@@ -34,6 +37,11 @@ afterEach(() => {
     stored.clear()
 })
 it('updates the existing trade and its rendered link with the overriding q query', async () => {
+    const writer = createTradeWriter()
+    vi.mocked(browser.runtime.sendMessage).mockImplementation((async (request: any) => ({
+        ok: true,
+        trades: await writer(request.folderId, request.change),
+    })) as typeof browser.runtime.sendMessage)
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     vi.stubGlobal('Blob', NodeBlob)
     const query = {

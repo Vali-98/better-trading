@@ -2,8 +2,10 @@ import { registerLiveSearchCoordinator } from '../lib/liveSearch/background'
 import { fetchCurrencyOverview } from '../integrations/poe-ninja/http'
 import { fetchItemPrices } from '../lib/prices/itemPrices'
 import { browser } from 'wxt/browser'
+import { registerTradeWriter } from '../lib/bookmarks/tradeChanges'
 export default defineBackground(() => {
     registerLiveSearchCoordinator()
+    registerTradeWriter()
     browser.runtime.onMessage.addListener((request: unknown) => {
         const input = request as {
             query?: string

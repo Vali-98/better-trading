@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getTrades, saveTrades, type Trade } from '../../../lib/bookmarks/storage'
+import { getTrades } from '../../../lib/bookmarks/storage'
+import { changeTrades, type TradeChange } from '../../../lib/bookmarks/tradeChanges'
 import { bookmarkQueryKeys } from '../../../lib/bookmarks/queryKeys'
 
 export function useFolderTrades(folderId: string) {
@@ -7,16 +8,15 @@ export function useFolderTrades(folderId: string) {
     const queryKey = bookmarkQueryKeys.trades(folderId)
     const trades = useQuery({ queryKey, queryFn: () => getTrades(folderId) })
     const mutation = useMutation({
-        mutationFn: (items: Trade[]) => saveTrades(folderId, items),
-        onMutate: async (items) => {
+        mutationFn: (change: TradeChange) => changeTrades(folderId, change),
+        onMutate: async () => {
             await client.cancelQueries({ queryKey })
-            client.setQueryData(queryKey, items)
         },
         onError: () => client.invalidateQueries({ queryKey }),
         onSuccess: () => client.invalidateQueries({ queryKey }),
     })
     const reorderMutation = useMutation({
-        mutationFn: (items: Trade[]) => saveTrades(folderId, items),
+        mutationFn: (change: TradeChange) => changeTrades(folderId, change),
         meta: { silentSuccess: true },
         onSettled: () => client.invalidateQueries({ queryKey }),
     })

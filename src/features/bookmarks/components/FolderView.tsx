@@ -1,3 +1,4 @@
+import type { TradeChange } from '../../../lib/bookmarks/tradeChanges'
 import { bookmarkUrl } from '../../../integrations/poe-trade/navigation'
 import { BookmarkLiveAction } from '../../liveSearch/BookmarkLiveAction'
 import { useRef, useState } from 'react'
@@ -25,6 +26,7 @@ type Props = {
 
 export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRemove }: Props) {
     const [deleteFolder, setDeleteFolder] = useState(false)
+    const [draftIsNew, setDraftIsNew] = useState(false)
     const [draft, setDraft] = useState<Trade | null>(null)
     const [deleting, setDeleting] = useState<Trade | null>(null)
     const [exported, setExported] = useState<string | null>(null)
@@ -33,13 +35,12 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
     const captureLock = useRef(false)
     const { client, queryKey, trades, mutation, reorderMutation } = useFolderTrades(folder.id)
     const items = trades.data ?? []
-    const save = (next: Trade[], onSuccess?: () => void) => mutation.mutate(next, { onSuccess })
-    const update = (trade: Trade, change: Partial<Trade>) =>
-        save(
-            (client.getQueryData<Trade[]>(queryKey) ?? items).map((item) =>
-                item.id === trade.id ? { ...item, ...change } : item
-            )
-        )
+    const save = (change: TradeChange, onSuccess?: () => void) =>
+        mutation.mutate(change, { onSuccess })
+    const update = (
+        trade: Trade,
+        changes: Partial<Pick<Trade, 'title' | 'location' | 'completedAt'>>
+    ) => save({ type: 'patch', id: trade.id, changes })
     const capture = async (apply: (location: Trade['location']) => void) => {
         if (captureLock.current || mutation.isPending || reorderMutation.isPending) return
         captureLock.current = true
@@ -62,23 +63,17 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
     const updateLocation = (trade: Trade) => {
         void capture((location) => update(trade, { location }))
     }
-    const moveUp = (trade: Trade) => {
-        const next = [...items]
-        const index = next.indexOf(trade)
-        if (index > 0) {
-            ;[next[index - 1], next[index]] = [next[index], next[index - 1]]
-            save(next)
-        }
-    }
+    const moveUp = (trade: Trade) => save({ type: 'move-up', id: trade.id })
     const register = () => {
-        void capture((location) =>
+        void capture((location) => {
+            setDraftIsNew(true)
             setDraft({
                 id: crypto.randomUUID(),
                 title: recommendTitle(),
                 location,
                 completedAt: null,
             })
-        )
+        })
     }
     return (
         <div className="bt-folder">
@@ -101,14 +96,20 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
                         onMove={(from, to) => {
                             const next = reordered(items, from, to)
                             client.setQueryData(queryKey, next)
-                            reorderMutation.mutate(next)
+                            reorderMutation.mutate({
+                                type: 'reorder',
+                                ids: next.map((trade) => trade.id),
+                            })
                         }}
                         onComplete={(trade) =>
                             update(trade, {
                                 completedAt: trade.completedAt ? null : new Date().toISOString(),
                             })
                         }
-                        onEdit={(trade) => setDraft({ ...trade })}
+                        onEdit={(trade) => {
+                            setDraftIsNew(false)
+                            setDraft({ ...trade })
+                        }}
                         onCopy={(trade) => {
                             const url = bookmarkUrl(trade)
                             if (!url)
@@ -140,9 +141,13 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
                             onChange={setDraft}
                             onSave={() =>
                                 save(
-                                    items.some((item) => item.id === draft.id)
-                                        ? items.map((item) => (item.id === draft.id ? draft : item))
-                                        : [...items, draft],
+                                    draftIsNew
+                                        ? { type: 'create', trade: draft }
+                                        : {
+                                              type: 'patch',
+                                              id: draft.id,
+                                              changes: { title: draft.title },
+                                          },
                                     () => setDraft(null)
                                 )
                             }
@@ -155,9 +160,8 @@ export function FolderView({ folder, expanded, onToggle, onEdit, onArchive, onRe
                             <button
                                 className="bt-button"
                                 onClick={() =>
-                                    save(
-                                        items.filter((item) => item.id !== deleting.id),
-                                        () => setDeleting(null)
+                                    save({ type: 'remove', id: deleting.id }, () =>
+                                        setDeleting(null)
                                     )
                                 }>
                                 Delete
