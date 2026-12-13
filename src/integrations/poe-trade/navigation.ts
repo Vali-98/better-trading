@@ -31,14 +31,17 @@ export function safeTradeUrl(
 }
 export function liveSearchUrl(value: string) {
     const url = new URL(value)
-    return buildTradeUrl(currentLocation(url.pathname), { origin: url.origin, live: true })
+    return buildTradeUrl(currentLocation(url.pathname, url.origin), {
+        origin: url.origin,
+        live: true,
+    })
 }
 export async function replaceSearchQuery(query: Record<string, unknown>, expected = location.href) {
     const slug = await encodeSearchQuery(query)
     if (location.href !== expected)
         throw new Error('The search changed before the filters could be applied.')
     const source = new URL(expected)
-    const context = currentLocation(source.pathname)
+    const context = currentLocation(source.pathname, source.origin)
     if (context.type !== 'search') throw new Error('Open an item search before applying filters.')
     const destination = new URL(buildTradeUrl({ ...context, slug }, { origin: source.origin }))
     destination.search = source.search

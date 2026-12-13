@@ -9,7 +9,7 @@ export async function snapshotBookmarkLocation(
     expected = location.href
 ): Promise<Trade['location']> {
     const url = new URL(expected)
-    const context = currentLocation(url.pathname)
+    const context = currentLocation(url.pathname, url.origin)
     let slug = context.slug
     if (url.searchParams.has('q')) {
         let query: unknown

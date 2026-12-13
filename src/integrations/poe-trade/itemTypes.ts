@@ -1,3 +1,4 @@
+import { tradeOrigin, tradePath } from './site'
 import { reportIntegrationIssue } from '../diagnostics'
 
 interface ItemType {
@@ -13,11 +14,8 @@ async function itemTypes(version: '1' | '2') {
     if (cached && cached.expires > Date.now()) return cached.request
     const request = (async () => {
         try {
-            const origin =
-                typeof location !== 'undefined' && /(^|\.)pathofexile\.com$/.test(location.hostname)
-                    ? location.origin
-                    : 'https://www.pathofexile.com'
-            const url = new URL(`/api/trade${version === '2' ? '2' : ''}/data/items`, origin)
+            const origin = tradeOrigin(version)
+            const url = new URL(`/api/${tradePath(version, origin)}/data/items`, origin)
             const response = await fetch(url.href, {
                 credentials: 'include',
                 signal: AbortSignal.timeout(15000),

@@ -1,3 +1,4 @@
+import { isTradeOrigin } from '../integrations/poe-trade/site'
 import { currentLocation } from '../integrations/poe-trade/location'
 import { historySearchSummary } from '../integrations/poe-trade/historyTitle'
 import { getValue, setValue } from './storage'
@@ -57,13 +58,8 @@ export async function recordCurrentSearch(
     query?: Record<string, unknown>
 ): Promise<boolean> {
     const url = new URL(value, location.href)
-    const context = currentLocation(url.pathname)
-    const official =
-        url.protocol === 'https:' &&
-        !url.port &&
-        !url.username &&
-        !url.password &&
-        ['www.pathofexile.com', 'pathofexile.com'].includes(url.hostname)
+    const context = currentLocation(url.pathname, url.origin)
+    const official = isTradeOrigin(url.origin) && !url.username && !url.password
     if (
         (url.origin !== location.origin && !official) ||
         !context.slug ||

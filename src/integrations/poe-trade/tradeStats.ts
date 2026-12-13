@@ -1,3 +1,4 @@
+import { tradeOrigin, tradePath } from './site'
 import { browser } from 'wxt/browser'
 import { reportIntegrationIssue } from '../diagnostics'
 
@@ -62,12 +63,9 @@ export async function tradeStatCatalog(version: '1' | '2') {
             return stored.value
         }
         try {
-            const origin =
-                typeof location !== 'undefined' && /(^|\.)pathofexile\.com$/.test(location.hostname)
-                    ? location.origin
-                    : 'https://www.pathofexile.com'
+            const origin = tradeOrigin(version)
             const response = await fetch(
-                new URL(`/api/trade${version === '2' ? '2' : ''}/data/stats`, origin).href,
+                new URL(`/api/${tradePath(version, origin)}/data/stats`, origin).href,
                 { credentials: 'include', signal: AbortSignal.timeout(15000) }
             )
             if (!response.ok) throw new Error('Stat metadata unavailable')

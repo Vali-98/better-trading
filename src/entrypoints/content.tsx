@@ -14,7 +14,12 @@ import { browser } from 'wxt/browser'
 import { startSearchHistoryEnhancer } from '../lib/searchHistoryEnhancer'
 
 export default defineContentScript({
-    matches: ['*://www.pathofexile.com/trade*', '*://pathofexile.com/trade*'],
+    matches: [
+        '*://www.pathofexile.com/trade*',
+        '*://pathofexile.com/trade*',
+        '*://pathofexile2.com/trade*',
+        '*://www.pathofexile2.com/trade*',
+    ],
     cssInjectionMode: 'ui',
     runAt: 'document_start',
     async main(ctx) {

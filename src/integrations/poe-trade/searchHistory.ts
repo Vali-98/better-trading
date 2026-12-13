@@ -1,3 +1,4 @@
+import { tradePath } from './site'
 import { currentLocation } from './location'
 import { isEmptySearchUrl } from './emptySearch'
 
@@ -6,8 +7,8 @@ const stateKey = '__betterTradingSearchHistory'
 function searchLocation(value: string | URL) {
     try {
         const url = new URL(value, location.href)
-        const { version, type, league, slug } = currentLocation(url.pathname)
-        const base = `/trade${version === '2' ? '2' : ''}/search/${league}`
+        const { version, type, league, slug } = currentLocation(url.pathname, url.origin)
+        const base = `/${tradePath(version, url.origin)}/search/${league}`
         const path = `${base}${slug ? `/${slug}` : ''}`
         if (
             url.origin !== location.origin ||

@@ -1,5 +1,6 @@
 import type { GameVersion } from '../../models/search'
 import { validLeague } from './bookmarkLeague'
+import { isTradeOrigin, isPoe2Origin, tradeOrigin, tradePath } from './site'
 export interface TradeDestination {
     version: GameVersion
     type: string
@@ -34,18 +35,10 @@ export function buildTradeUrl(
         throw new Error('Invalid trade realm or league.')
     if (options.live && destination.type !== 'search')
         throw new Error('Only item searches support Live Search.')
-    const origin = options.origin ?? 'https://www.pathofexile.com'
-    const source = new URL(origin)
-    if (
-        source.protocol !== 'https:' ||
-        !['www.pathofexile.com', 'pathofexile.com'].includes(source.hostname) ||
-        source.port ||
-        source.username ||
-        source.password ||
-        source.origin !== origin
-    )
+    const origin = options.origin ?? tradeOrigin(destination.version)
+    if (!isTradeOrigin(origin) || (isPoe2Origin(origin) && destination.version !== '2'))
         throw new Error('Invalid trade origin.')
-    return `${origin}/trade${destination.version === '2' ? '2' : ''}/${destination.type}/${league.map(segment).join('/')}/${destination.slug}${options.live ? '/live' : ''}`
+    return `${origin}/${tradePath(destination.version, origin)}/${destination.type}/${league.map(segment).join('/')}/${destination.slug}${options.live ? '/live' : ''}`
 }
 
 export function buildLiveSocketUrl(destination: TradeDestination, origin: string) {

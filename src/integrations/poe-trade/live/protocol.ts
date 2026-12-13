@@ -1,15 +1,11 @@
+import { isTradeOrigin } from '../site'
+import { currentLocation } from '../location'
 import { buildTradeUrl, buildLiveSocketUrl } from '../urls'
 import type { LiveSearch } from '../../../models/liveSearch'
 
 export function parseLiveSearch(value: string, label = ''): LiveSearch {
     const url = new URL(value)
-    if (
-        !['www.pathofexile.com', 'pathofexile.com'].includes(url.hostname) ||
-        url.protocol !== 'https:' ||
-        url.port ||
-        url.username ||
-        url.password
-    )
+    if (!isTradeOrigin(url.origin) || url.username || url.password)
         throw new Error('Invalid trade website.')
     const match = url.pathname.match(
         /^\/(trade2?)\/search\/((?:(?:poe2|xbox|sony)\/)?[^/]+)\/([A-Za-z0-9_-]+)(?:\/live)?\/?$/
@@ -17,7 +13,7 @@ export function parseLiveSearch(value: string, label = ''): LiveSearch {
     if (!match) throw new Error('Invalid trade search URL.')
     const [, game, league, query] = match
     const destination = {
-        version: game === 'trade2' ? ('2' as const) : ('1' as const),
+        version: currentLocation(url.pathname, url.origin).version,
         type: 'search',
         league,
         slug: query,
