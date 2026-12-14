@@ -1,6 +1,7 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { recordCurrentSearch } from './history'
 import { reportIntegrationIssue } from '../integrations/diagnostics'
+import { tradeRoot } from '../integrations/poe-trade/root'
 
 export function recordSubmittedSearch(
     client: QueryClient,
@@ -43,13 +44,15 @@ export function startSubmittedSearchRecording(client: QueryClient) {
     }
     const click = (event: MouseEvent) => {
         if (event.button !== 0 || !(event.target instanceof Element)) return
-        const button = event.target.closest('#trade .search-btn')
+        const button = tradeRoot()?.contains(event.target)
+            ? event.target.closest('.search-btn')
+            : null
         if (button && !button.matches(':disabled, [aria-disabled="true"]')) arm()
     }
     const submit = (event: SubmitEvent) => {
         if (
             event.target instanceof HTMLFormElement &&
-            event.target.closest('#trade') &&
+            tradeRoot()?.contains(event.target) &&
             event.target.querySelector('.search-btn')
         )
             arm()
@@ -65,7 +68,7 @@ export function startSubmittedSearchRecording(client: QueryClient) {
             event.altKey ||
             !(event.target instanceof Element) ||
             !event.target.matches('input,select,button,.multiselect') ||
-            !event.target.closest('#trade')
+            !tradeRoot()?.contains(event.target)
         )
             return
         arm()

@@ -1,4 +1,5 @@
 import { startFeature } from '../lib/startFeature'
+import { waitForTradeRoot } from '../integrations/poe-trade/root'
 import { startLiveSearchEnhancer } from '../features/liveSearch/enhancer'
 import { reportIntegrationIssue } from '../integrations/diagnostics'
 import { decodeResultItems } from '../integrations/poe-trade/decode'
@@ -59,7 +60,7 @@ export default defineContentScript({
             await new Promise<void>((resolve) =>
                 document.addEventListener('DOMContentLoaded', () => resolve(), { once: true })
             )
-        if (ctx.isInvalid || !document.querySelector('#trade')) return
+        if (ctx.isInvalid || !(await waitForTradeRoot(ctx.signal)) || ctx.isInvalid) return
         const queryClient = new QueryClient()
         const onStorage = (changes: Record<string, unknown>, area: string) => {
             if (area !== 'local') return

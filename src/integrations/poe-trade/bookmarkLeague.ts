@@ -1,5 +1,6 @@
 import { currentLocation } from './location'
 import { reportIntegrationIssue } from '../diagnostics'
+import { tradeRoot } from './root'
 
 export interface BookmarkLeague {
     league?: string
@@ -24,7 +25,7 @@ export function readBookmarkLeague(): BookmarkLeague {
     try {
         if (typeof document !== 'undefined') {
             const platform = Array.from(
-                document.querySelectorAll('#trade .multiselect.status-select')
+                tradeRoot()?.querySelectorAll('.multiselect.status-select') ?? []
             ).find((node) =>
                 /^PoE\s+[12]\s+(PC|Xbox|Sony)$/i.test(
                     node.querySelector('.multiselect__single')?.textContent?.trim() ?? ''
