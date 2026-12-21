@@ -1,13 +1,21 @@
 export function recommendTitle() {
-    const read = (selector: string) =>
-        document.querySelector<HTMLInputElement>(selector)?.value || ''
-    const name = read('.search-panel .search-bar .search-left input')
-    const category = read(
-        '.search-advanced-items .filter-group:nth-of-type(1) .filter-property:nth-of-type(1) input'
-    )
-    const rarity = read(
-        '.search-advanced-items .filter-group:nth-of-type(1) .filter-property:nth-of-type(2) input'
-    )
+    const item = document.querySelector('.search-bar .search-left')
+    const name =
+        item?.querySelector<HTMLInputElement>('input')?.value.trim() ||
+        item?.querySelector('.multiselect__single')?.textContent?.trim() ||
+        ''
+    const readFilter = (index: number) => {
+        const filter = document.querySelector(
+            `.search-advanced-items .filter-group:nth-of-type(1) .filter-property:nth-of-type(${index})`
+        )
+        return (
+            filter?.querySelector('.multiselect__single')?.textContent?.trim() ||
+            filter?.querySelector<HTMLInputElement>('input')?.value.trim() ||
+            ''
+        )
+    }
+    const category = readFilter(1)
+    const rarity = readFilter(2)
     return (
         name ||
         (category === 'Any' ? '' : category) +
