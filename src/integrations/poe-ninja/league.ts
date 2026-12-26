@@ -10,6 +10,6 @@ export function economyLeague(tradeLeague: string | undefined): string | undefin
     }
 }
 
-export function economyLeagueSlug(league: string) {
-    return encodeURIComponent(league.toLowerCase().replace(/\s+/g, '-'))
+export function economyLeagueSlug(league: string, version: '1' | '2') {
+    return encodeURIComponent(league.toLowerCase().replace(/\s+/g, version === '2' ? '' : '-'))
 }

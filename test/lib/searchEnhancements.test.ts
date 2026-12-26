@@ -52,6 +52,32 @@ it('respects the separate search setting', () => {
     expect(input.value).toBe('life')
 })
 
+it.each(['Search Items...', ''])(
+    'recognizes the PoE 2 item search with placeholder %j without affecting other dropdowns',
+    (placeholder) => {
+        document.body.innerHTML = `<div id="app"><div class="search-panel"><div class="search-bar"><div class="search-left"><div class="multiselect search-select"><input class="multiselect__input" placeholder="${placeholder}"></div></div><div class="search-right"><input class="multiselect__input"></div></div></div></div>`
+        const item = document.querySelector<HTMLInputElement>('.search-left input')!
+        const league = document.querySelector<HTMLInputElement>('.search-right input')!
+        let received = ''
+        item.addEventListener('input', () => (received = item.value))
+        item.value = 'b'
+        item.dispatchEvent(
+            new InputEvent('input', { bubbles: true, data: 'b', inputType: 'insertText' })
+        )
+        expect(received).toBe('~b')
+        league.value = 'Covens'
+        league.dispatchEvent(new InputEvent('input', { bubbles: true }))
+        expect(league.value).toBe('Covens')
+
+        useSettingsStore.setState({ disabled: ['default-search-filter-tilde'] })
+        item.value = 'b'
+        item.dispatchEvent(
+            new InputEvent('input', { bubbles: true, data: 'b', inputType: 'insertText' })
+        )
+        expect(received).toBe('b')
+    }
+)
+
 it('notifies the site after composition finishes', () => {
     document.body.innerHTML = '<input class="multiselect__input" placeholder="Search Items...">'
     const input = document.querySelector('input')!

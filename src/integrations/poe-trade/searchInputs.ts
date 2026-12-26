@@ -5,7 +5,8 @@ export function createSearchInputs() {
     const remember = (input: HTMLInputElement, placeholder = input.placeholder) => {
         if (!input.matches('input.multiselect__input')) return
         if (placeholder === '+ Add Stat Filter') kinds.set(input, 'stat')
-        else if (placeholder === 'Search Items...') kinds.set(input, 'item')
+        else if (input.closest('.search-bar .search-left') || placeholder === 'Search Items...')
+            kinds.set(input, 'item')
     }
     const inputs = () =>
         Array.from(document.querySelectorAll<HTMLInputElement>('input.multiselect__input'))
@@ -16,12 +17,7 @@ export function createSearchInputs() {
         kind: (input: HTMLInputElement) => kinds.get(input),
         find: (kind: SearchInputKind) => {
             refresh()
-            return inputs().find(
-                (input) =>
-                    !input.disabled &&
-                    (kinds.get(input) === kind ||
-                        (kind === 'item' && Boolean(input.closest('.search-bar .search-left'))))
-            )
+            return inputs().find((input) => !input.disabled && kinds.get(input) === kind)
         },
     }
 }

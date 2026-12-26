@@ -6,5 +6,5 @@ export function economyItemUrl(
     league: string,
     item: Pick<ItemPrice, 'category' | 'detailsId'>
 ) {
-    return `https://poe.ninja/poe${version}/economy/${economyLeagueSlug(league)}/${item.category}/${encodeURIComponent(item.detailsId)}`
+    return `https://poe.ninja/poe${version}/economy/${economyLeagueSlug(league, version)}/${item.category}/${encodeURIComponent(item.detailsId)}`
 }
